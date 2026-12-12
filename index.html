@@ -1,0 +1,708 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PhageDB — Curated Bacteriophage Genomic &amp; Literature Platform</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.2/dist/chart.umd.min.js"></script>
+    <style>
+        :root {
+            --brand-primary: #1a73e8;
+            --brand-hover: #1557b0;
+            --surface-bg: #f8f9fa;
+            --card-border: #e8eaed;
+            --text-primary: #202124;
+            --text-secondary: #5f6368;
+            --chip-bg: #e8f0fe;
+            --chip-text: #1967d2;
+        }
+        body {
+            background-color: var(--surface-bg);
+            color: var(--text-primary);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            -webkit-font-smoothing: antialiased;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .navbar-custom {
+            background-color: #ffffff !important;
+            border-bottom: 1px solid var(--card-border);
+            box-shadow: 0 1px 2px 0 rgba(60,64,67,0.06), 0 1px 3px 1px rgba(60,64,67,0.03);
+        }
+        .navbar-brand {
+            font-weight: 600;
+            color: var(--text-primary) !important;
+            font-size: 1.15rem;
+        }
+        .nav-link {
+            color: var(--text-secondary) !important;
+            font-weight: 500;
+            padding: 0.5rem 0.9rem !important;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.15s ease-in-out;
+        }
+        .nav-link:hover, .nav-link.active {
+            color: var(--brand-primary) !important;
+            background-color: #f1f3f4;
+        }
+        .stat-card {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 10px rgba(60,64,67,0.1);
+        }
+        .filter-surface {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            padding: 1rem 1.25rem;
+            box-shadow: 0 1px 3px rgba(60,64,67,0.08);
+        }
+        .search-input-group {
+            background: #f1f3f4;
+            border-radius: 24px;
+            padding: 0.25rem 1rem;
+            border: 1px solid transparent;
+            transition: all 0.2s;
+        }
+        .search-input-group:focus-within {
+            background: #ffffff;
+            border-color: var(--brand-primary);
+            box-shadow: 0 1px 4px rgba(26,115,232,0.3);
+        }
+        .search-input-group input {
+            background: transparent;
+            border: none;
+            outline: none;
+            box-shadow: none;
+            font-size: 0.95rem;
+        }
+        .filter-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.35rem 0.85rem;
+            border-radius: 16px;
+            font-size: 0.82rem;
+            font-weight: 500;
+            cursor: pointer;
+            border: 1px solid #dadce0;
+            background: #ffffff;
+            color: var(--text-secondary);
+            user-select: none;
+            transition: all 0.15s ease;
+        }
+        .filter-chip:hover {
+            background: #f1f3f4;
+        }
+        .filter-chip.active {
+            background: var(--chip-bg);
+            color: var(--chip-text);
+            border-color: #d2e3fc;
+        }
+        .table-surface {
+            background: #ffffff;
+            border-radius: 12px;
+            border: 1px solid var(--card-border);
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(60,64,67,0.05);
+            padding: 1.25rem;
+        }
+        .table > :not(caption) > * > * {
+            padding: 0.9rem 0.95rem;
+            border-bottom: 1px solid #f1f3f4;
+        }
+        .table thead th {
+            background: #fafbfc;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+            color: #70757a;
+            border-bottom: 1px solid var(--card-border);
+        }
+        .table tbody tr:hover {
+            background-color: #f8fafd;
+        }
+        .badge-soft-primary { background: #e8f0fe; color: #1967d2; font-weight: 500; }
+        .badge-soft-danger { background: #fce8e6; color: #c5221f; font-weight: 500; }
+        .badge-soft-success { background: #e6f4ea; color: #137333; font-weight: 500; }
+        .badge-soft-secondary { background: #f1f3f4; color: #5f6368; font-weight: 500; }
+        .view-section { display: none; }
+        .view-section.active { display: block; }
+    </style>
+</head>
+<body>
+
+<nav class="navbar navbar-expand-lg navbar-custom sticky-top py-2 mb-4">
+    <div class="container-fluid px-4">
+        <a class="navbar-brand d-flex align-items-center" href="#overview" onclick="switchView('overview'); return false;">
+            <span class="p-1 px-2 rounded-2 bg-primary text-white me-2" style="font-size: 0.9rem;"><i class="bi bi-virus"></i></span>
+            PhageDB
+        </a>
+        <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navMenu">
+            <span class="navbar-toggler-icon"></span>
+        </button>
+        <div class="collapse navbar-collapse" id="navMenu">
+            <ul class="navbar-nav me-auto ms-3 mb-2 mb-lg-0">
+                <li class="nav-item"><a class="nav-link active" id="nav-overview" onclick="switchView('overview')"><i class="bi bi-grid-1x2 me-1"></i>Overview</a></li>
+                <li class="nav-item"><a class="nav-link" id="nav-explorer" onclick="switchView('explorer')"><i class="bi bi-diagram-3 me-1"></i>Phage Explorer</a></li>
+                <li class="nav-item"><a class="nav-link" id="nav-genomes" onclick="switchView('genomes')"><i class="bi bi-dna me-1"></i>Genomes</a></li>
+                <li class="nav-item"><a class="nav-link" id="nav-literature" onclick="switchView('literature')"><i class="bi bi-journal-text me-1"></i>Literature</a></li>
+            </ul>
+        </div>
+    </div>
+</nav>
+
+<main class="container-fluid px-4 pb-5 flex-grow-1">
+
+    <!-- OVERVIEW VIEW -->
+    <section id="view-overview" class="view-section active">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+            <div>
+                <h4 class="fw-bold mb-0">PhageDB</h4>
+                <p class="text-muted small mb-0">Curated bacteriophage genomic sequences, host ranges, and literature.</p>
+            </div>
+            <div>
+                <button class="btn btn-sm btn-primary rounded-pill px-3" onclick="switchView('explorer')">
+                    <i class="bi bi-grid-fill me-1"></i> Open Explorer
+                </button>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-4 col-sm-6">
+                <div class="card stat-card shadow-sm p-3 h-100">
+                    <span class="text-muted small fw-semibold">Total Isolates</span>
+                    <h3 class="fw-bold text-dark my-1" id="kpiTotalGenomes">0</h3>
+                    <span class="small text-muted">Curated Genomes</span>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-6">
+                <div class="card stat-card shadow-sm p-3 h-100">
+                    <span class="text-muted small fw-semibold">Egyptian Isolates</span>
+                    <h3 class="fw-bold text-dark my-1" id="kpiEgyptGenomes">0</h3>
+                    <a href="#genomes" class="small text-primary text-decoration-none fw-medium" onclick="switchView('genomes'); return false;">
+                        View Egyptian Phages &rarr;
+                    </a>
+                </div>
+            </div>
+            <div class="col-md-4 col-sm-12">
+                <div class="card stat-card shadow-sm p-3 h-100">
+                    <span class="text-muted small fw-semibold">Curated Literature</span>
+                    <h3 class="fw-bold text-dark my-1" id="kpiTotalPubs">0</h3>
+                    <a href="#literature" class="small text-primary text-decoration-none fw-medium" onclick="switchView('literature'); return false;">
+                        View Peer-Reviewed Studies &rarr;
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-lg-5">
+                <div class="card stat-card shadow-sm p-3 h-100">
+                    <div class="mb-3">
+                        <h6 class="fw-bold text-dark mb-0">Host Genus Breakdown</h6>
+                    </div>
+                    <div style="position: relative; height: 260px;">
+                        <canvas id="hostChart"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="col-lg-7">
+                <div class="card stat-card shadow-sm p-3 h-100">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold text-dark mb-0">Comparative Genome Lengths</h6>
+                        <span class="badge badge-soft-secondary rounded-pill">Base Pairs (bp)</span>
+                    </div>
+                    <p class="text-muted small mb-3">Distribution of whole-genome assembly lengths across isolates.</p>
+                    <div style="position: relative; height: 240px;">
+                        <canvas id="sizeChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-surface">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <h6 class="fw-bold mb-0">Recently Indexed Isolates</h6>
+                <a href="#genomes" class="small text-decoration-none" onclick="switchView('genomes'); return false;">View All Genomes &rarr;</a>
+            </div>
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Accession / Name</th>
+                            <th>Bacterial Host</th>
+                            <th>Genome Size</th>
+                            <th>Country</th>
+                            <th>Release Date</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="recentGenomesBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- PHAGE EXPLORER VIEW -->
+    <section id="view-explorer" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold mb-0">Phage Explorer</h4>
+                <p class="text-muted small mb-0">Filterable relational view of isolates, host targets, enzymatic assets, and PubMed links.</p>
+            </div>
+            <div class="d-flex align-items-center gap-2 mt-2 mt-md-0">
+                <span class="badge badge-soft-primary px-3 py-2 rounded-pill">
+                    <i class="bi bi-layers-fill me-1"></i> <span id="explorerCount">0</span> Curated Isolates
+                </span>
+            </div>
+        </div>
+
+        <div class="filter-surface mb-4">
+            <div class="row g-2 align-items-center">
+                <div class="col-md-5">
+                    <div class="search-input-group d-flex align-items-center">
+                        <i class="bi bi-search text-muted me-2"></i>
+                        <input type="text" id="explorerSearchInput" class="form-control form-control-sm" placeholder="Search accession, phage name, host genus, taxonomy..." autocomplete="off">
+                    </div>
+                </div>
+                <div class="col-md-7 d-flex flex-wrap align-items-center gap-2 justify-content-md-end">
+                    <span class="small text-muted fw-semibold me-1">Quick Filters:</span>
+                    <div class="filter-chip active" data-filter="all">All</div>
+                    <div class="filter-chip" data-filter="egypt"><i class="bi bi-geo-alt-fill text-danger me-1"></i>Egypt Isolates</div>
+                    <div class="filter-chip" data-filter="klebsiella">Klebsiella</div>
+                    <div class="filter-chip" data-filter="depolymerase"><i class="bi bi-shield-check text-success me-1"></i>Anti-Biofilm</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="table-surface">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Bacteriophage / Accession</th>
+                            <th>Bacterial Host Target</th>
+                            <th>Enzymatic Assets</th>
+                            <th class="text-end">Curated Links</th>
+                        </tr>
+                    </thead>
+                    <tbody id="explorerTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- GENOMES VIEW -->
+    <section id="view-genomes" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold mb-0">Genomes</h4>
+                <p class="text-muted small mb-0">Curated whole-genome records and clinical isolation metadata.</p>
+            </div>
+        </div>
+
+        <div class="filter-surface mb-4">
+            <div class="search-input-group d-flex align-items-center">
+                <i class="bi bi-search text-muted me-2"></i>
+                <input type="text" id="genomeSearchInput" class="form-control form-control-sm" placeholder="Search by accession, phage name, host genus, isolation source..." autocomplete="off">
+            </div>
+        </div>
+
+        <div class="table-surface">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Accession / Phage Name</th>
+                            <th>Bacterial Host</th>
+                            <th>Genome Size</th>
+                            <th>Isolation Source / Country</th>
+                            <th>Release Date</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="genomesTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- LITERATURE VIEW -->
+    <section id="view-literature" class="view-section">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h4 class="fw-bold mb-0">Curated Literature</h4>
+                <p class="text-muted small mb-0">Peer-reviewed literature, clinical characterization, and genomic publications.</p>
+            </div>
+            <div>
+                <span class="badge badge-soft-primary px-3 py-2 rounded-pill">
+                    <i class="bi bi-journal-check me-1"></i> <span id="litCount">0</span> Curated Studies
+                </span>
+            </div>
+        </div>
+
+        <div class="filter-surface mb-4">
+            <div class="search-input-group d-flex align-items-center">
+                <i class="bi bi-search text-muted me-2"></i>
+                <input type="text" id="litSearchInput" class="form-control form-control-sm" placeholder="Search by article title, PMID, journal, application, or year..." autocomplete="off">
+            </div>
+        </div>
+
+        <div class="table-surface">
+            <div class="table-responsive">
+                <table class="table align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th style="width: 140px;">PMID / Year</th>
+                            <th>Publication Title</th>
+                            <th class="text-center" style="width: 150px;">Linked Isolate</th>
+                            <th class="text-end" style="width: 160px;">Publication</th>
+                        </tr>
+                    </thead>
+                    <tbody id="litTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+</main>
+
+<!-- Phage Detail Modal -->
+<div class="modal fade" id="phageDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title fw-bold mb-0" id="modalPhageName"></h5>
+                    <code class="text-primary small" id="modalPhageAcc"></code>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="modalPhageBody"></div>
+        </div>
+    </div>
+</div>
+
+<footer class="bg-white border-top py-3 mt-auto">
+    <div class="container-fluid px-4 d-flex justify-content-between align-items-center small text-muted">
+        <span>PhageDB Static Edition — GitHub Pages Compatible</span>
+        <span>Curated Bacteriophage Genomics &amp; Literature</span>
+    </div>
+</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+const GENOMES = [{"accession_version": "OP373729.1", "phage_name": "Klebsiella phage vB_Kpn_ZCKp20p", "database_source": "GenBank", "host_genus": "Klebsiella", "host_species": "Klebsiella pneumoniae", "sequence_length_bp": 48797, "completeness": "Complete", "topology": "Linear", "isolation_source": "Urban and medical sewage", "country": "Egypt", "release_date": "2023-01-23", "taxonomy_family": "Autographiviridae", "taxonomy_genus": "Przondovirus", "morphotype": "Podoviridae", "depolymerase_activity": true, "burst_size_pfu": 165, "latent_period_min": 20, "features": [{"type": "Endolysin", "gene": "lys", "start": 17078, "end": 17928, "strand": "+", "domain": "Amidase / Glucosaminidase"}, {"type": "Holin", "gene": "hol", "start": 16103, "end": 16443, "strand": "+", "domain": "Transmembrane alpha-helices"}, {"type": "Depolymerase", "gene": "depo", "start": 31718, "end": 33818, "strand": "+", "domain": "Beta-helix pectate lyase"}], "publications": [{"pmid": "36756618", "doi": "10.3389/fcimb.2023.1077995", "title": "Characterization and comprehensive genome analysis of novel bacteriophage, vB_Kpn_ZCKp20p, with lytic and anti-biofilm potential against clinical multidrug-resistant Klebsiella pneumoniae", "journal": "Frontiers in Cellular and Infection Microbiology", "publication_year": "2023", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "Yes", "genomic_analysis_performed": "Yes", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": ""}]}, {"accession_version": "MH252123.1", "phage_name": "Klebsiella phage ZCKP1", "database_source": "GenBank", "host_genus": "Klebsiella", "host_species": "Klebsiella pneumoniae", "sequence_length_bp": 150925, "completeness": "Complete", "topology": "Linear", "isolation_source": "Sewage water", "country": "Egypt", "release_date": "2018-09-11", "taxonomy_family": "Straboviridae", "taxonomy_genus": "Tequatrovirus", "morphotype": "Myoviridae", "depolymerase_activity": true, "burst_size_pfu": 195, "latent_period_min": 22, "features": [{"type": "Endolysin", "gene": "lys", "start": 52823, "end": 53673, "strand": "+", "domain": "Amidase / Glucosaminidase"}, {"type": "Holin", "gene": "hol", "start": 49805, "end": 50145, "strand": "+", "domain": "Transmembrane alpha-helices"}, {"type": "Depolymerase", "gene": "depo", "start": 98101, "end": 100201, "strand": "+", "domain": "Beta-helix pectate lyase"}], "publications": [{"pmid": "30254618", "doi": "10.3389/fmicb.2018.02127", "title": "Bacteriophage ZCKP1: A Potential Treatment for Klebsiella pneumoniae Isolated From Diabetic Foot Patients", "journal": "Frontiers in Microbiology", "publication_year": "2018", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": ""}]}, {"accession_version": "MZ440881.1", "phage_name": "Klebsiella phage ZCKP8", "database_source": "GenBank", "host_genus": "Klebsiella", "host_species": "Klebsiella pneumoniae", "sequence_length_bp": 48490, "completeness": "Complete", "topology": "Linear", "isolation_source": "Hospital wastewater", "country": "Egypt", "release_date": "2021-08-27", "taxonomy_family": "Autographiviridae", "taxonomy_genus": "Przondovirus", "morphotype": "Podoviridae", "depolymerase_activity": true, "burst_size_pfu": 150, "latent_period_min": 19, "features": [{"type": "Endolysin", "gene": "lys", "start": 16971, "end": 17821, "strand": "+", "domain": "Amidase / Glucosaminidase"}, {"type": "Holin", "gene": "hol", "start": 16001, "end": 16341, "strand": "+", "domain": "Transmembrane alpha-helices"}, {"type": "Depolymerase", "gene": "depo", "start": 31518, "end": 33618, "strand": "+", "domain": "Beta-helix pectate lyase"}], "publications": [{"pmid": "34572629", "doi": "10.3390/antibiotics10091048", "title": "Topically Applied Bacteriophage to Control Multi-Drug Resistant Klebsiella pneumoniae Infected Wound in a Rat Model", "journal": "Antibiotics", "publication_year": "2021", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": ""}]}, {"accession_version": "OR259390.1", "phage_name": "Staphylococcus phage vB_SauP_ASUmrsa123", "database_source": "GenBank", "host_genus": "Staphylococcus", "host_species": "Staphylococcus aureus", "sequence_length_bp": 17155, "completeness": "Complete", "topology": "Linear", "isolation_source": "Sewage water", "country": "Egypt", "release_date": "2024-11-08", "taxonomy_family": "Rountreeviridae", "taxonomy_genus": "Rosenblumvirus", "morphotype": "Podoviridae", "depolymerase_activity": false, "burst_size_pfu": 95, "latent_period_min": 35, "features": [{"type": "Endolysin", "gene": "lys", "start": 6004, "end": 6854, "strand": "+", "domain": "Amidase / Glucosaminidase"}, {"type": "Holin", "gene": "hol", "start": 5661, "end": 6001, "strand": "+", "domain": "Transmembrane alpha-helices"}], "publications": [{"pmid": "39516905", "doi": "10.1186/s12985-024-02554-0", "title": "Characterization and complete genome sequence of highly lytic phage active against methicillin-resistant Staphylococcus aureus (MRSA) isolated from Egypt", "journal": "Virology Journal", "publication_year": "2024", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": ""}]}, {"accession_version": "MK673511", "phage_name": "Salmonella phage ZCSE2", "database_source": "GenBank", "host_genus": "Salmonella", "host_species": "Salmonella enterica", "sequence_length_bp": 53965, "completeness": "Complete", "topology": "Linear", "isolation_source": "Sewage water", "country": "Egypt", "release_date": "2020-04-09", "taxonomy_family": "Demerecviridae", "taxonomy_genus": "Markadamsvirus", "morphotype": "Siphoviridae", "depolymerase_activity": false, "burst_size_pfu": 140, "latent_period_min": 24, "features": [{"type": "Endolysin", "gene": "lys", "start": 18887, "end": 19737, "strand": "+", "domain": "Amidase / Glucosaminidase"}, {"type": "Holin", "gene": "hol", "start": 17808, "end": 18148, "strand": "+", "domain": "Transmembrane alpha-helices"}], "publications": [{"pmid": "32283768", "doi": "10.3390/v12040424", "title": "Bacteriophage ZCSE2 is a Potent Antimicrobial Against Salmonella enterica Serovars: Ultrastructure, Genomics and Efficacy", "journal": "Viruses", "publication_year": "2020", "primary_application": "Food Safety", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": ""}]}, {"accession_version": "MW600722", "phage_name": "Klebsiella phage KPP-5", "database_source": "GenBank", "host_genus": "Klebsiella", "host_species": "Klebsiella pneumoniae", "sequence_length_bp": 38245, "completeness": "Complete", "topology": "Linear", "isolation_source": "Wastewater", "country": "Egypt", "release_date": "2021-03-10", "taxonomy_family": "Autographiviridae", "taxonomy_genus": "Przondovirus", "morphotype": "Podoviridae", "depolymerase_activity": true, "burst_size_pfu": 135, "latent_period_min": 21, "features": [{"type": "Endolysin", "gene": "lys", "start": 13385, "end": 14235, "strand": "+", "domain": "Amidase / Glucosaminidase"}, {"type": "Holin", "gene": "hol", "start": 12620, "end": 12960, "strand": "+", "domain": "Transmembrane alpha-helices"}, {"type": "Depolymerase", "gene": "depo", "start": 24859, "end": 26959, "strand": "+", "domain": "Beta-helix pectate lyase"}], "publications": [{"pmid": "33800632", "doi": "10.3390/biomedicines9040342", "title": "Characterization and Full Genome Sequence of Novel KPP-5 Lytic Phage against Klebsiella pneumoniae Responsible for Recalcitrant", "journal": "Biomedicine", "publication_year": "2021", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": ""}]}, {"accession_version": "PP213477", "phage_name": "Escherichia phage vB_Eco_ZCEC08", "database_source": "GenBank", "host_genus": "Escherichia", "host_species": "Escherichia coli", "sequence_length_bp": 47926, "completeness": "Complete", "topology": "Linear", "isolation_source": "Sewage", "country": "Egypt", "release_date": "2023-04-12", "taxonomy_family": "Drexlerviridae", "taxonomy_genus": "Tunavirus", "morphotype": "Siphoviridae", "depolymerase_activity": true, "burst_size_pfu": 180, "latent_period_min": 18, "features": [{"type": "Endolysin", "gene": "lys", "start": 16774, "end": 17624, "strand": "+", "domain": "Amidase / Glucosaminidase"}, {"type": "Holin", "gene": "hol", "start": 15815, "end": 16155, "strand": "+", "domain": "Transmembrane alpha-helices"}, {"type": "Depolymerase", "gene": "depo", "start": 31151, "end": 33251, "strand": "+", "domain": "Beta-helix pectate lyase"}], "publications": [{"pmid": "40240928", "doi": "10.1186/s12866-025-03903-x", "title": "Characterization and therapeutic potential of phage vB_Eco_ZCEC08 against multidrug-resistant uropathogenic Escherichia coli", "journal": "BMC Microbiology", "publication_year": "2025", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": ""}]}];
+const PUBLICATIONS = [{"pmid": "36756618", "doi": "10.3389/fcimb.2023.1077995", "title": "Characterization and comprehensive genome analysis of novel bacteriophage, vB_Kpn_ZCKp20p, with lytic and anti-biofilm potential against clinical multidrug-resistant Klebsiella pneumoniae", "journal": "Frontiers in Cellular and Infection Microbiology", "publication_year": "2023", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "Yes", "genomic_analysis_performed": "Yes", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": "", "linked_genomes": [{"accession_version": "OP373729.1", "phage_name": "Klebsiella phage vB_Kpn_ZCKp20p", "host_species": "Klebsiella pneumoniae"}]}, {"pmid": "30254618", "doi": "10.3389/fmicb.2018.02127", "title": "Bacteriophage ZCKP1: A Potential Treatment for Klebsiella pneumoniae Isolated From Diabetic Foot Patients", "journal": "Frontiers in Microbiology", "publication_year": "2018", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": "", "linked_genomes": [{"accession_version": "MH252123.1", "phage_name": "Klebsiella phage ZCKP1", "host_species": "Klebsiella pneumoniae"}]}, {"pmid": "34572629", "doi": "10.3390/antibiotics10091048", "title": "Topically Applied Bacteriophage to Control Multi-Drug Resistant Klebsiella pneumoniae Infected Wound in a Rat Model", "journal": "Antibiotics", "publication_year": "2021", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": "", "linked_genomes": [{"accession_version": "MZ440881.1", "phage_name": "Klebsiella phage ZCKP8", "host_species": "Klebsiella pneumoniae"}]}, {"pmid": "39516905", "doi": "10.1186/s12985-024-02554-0", "title": "Characterization and complete genome sequence of highly lytic phage active against methicillin-resistant Staphylococcus aureus (MRSA) isolated from Egypt", "journal": "Virology Journal", "publication_year": "2024", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": "", "linked_genomes": [{"accession_version": "OR259390.1", "phage_name": "Staphylococcus phage vB_SauP_ASUmrsa123", "host_species": "Staphylococcus aureus"}]}, {"pmid": "33800632", "doi": "10.3390/biomedicines9040342", "title": "Characterization and Full Genome Sequence of Novel KPP-5 Lytic Phage against Klebsiella pneumoniae Responsible for Recalcitrant", "journal": "Biomedicine", "publication_year": "2021", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": "", "linked_genomes": [{"accession_version": "MW600722", "phage_name": "Klebsiella phage KPP-5", "host_species": "Klebsiella pneumoniae"}]}, {"pmid": "32283768", "doi": "10.3390/v12040424", "title": "Bacteriophage ZCSE2 is a Potent Antimicrobial Against Salmonella enterica Serovars: Ultrastructure, Genomics and Efficacy", "journal": "Viruses", "publication_year": "2020", "primary_application": "Food Safety", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": "", "linked_genomes": [{"accession_version": "MK673511", "phage_name": "Salmonella phage ZCSE2", "host_species": "Salmonella enterica"}]}, {"pmid": "40240928", "doi": "10.1186/s12866-025-03903-x", "title": "Characterization and therapeutic potential of phage vB_Eco_ZCEC08 against multidrug-resistant uropathogenic Escherichia coli", "journal": "BMC Microbiology", "publication_year": "2025", "primary_application": "Human Health", "field_applications": "Basic Research", "genome_sequence_reported": "", "genomic_analysis_performed": "", "Characterization_and_morphological_analysis": "", "genomic_methods": "", "Characterization_and_morphological_methods": "", "linked_genomes": [{"accession_version": "PP213477", "phage_name": "Escherichia phage vB_Eco_ZCEC08", "host_species": "Escherichia coli"}]}];
+
+function esc(str) {
+    return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function switchView(viewName) {
+    document.querySelectorAll('.view-section').forEach(el => el.classList.remove('active'));
+    document.querySelectorAll('.nav-link').forEach(el => el.classList.remove('active'));
+    const section = document.getElementById('view-' + viewName);
+    const nav = document.getElementById('nav-' + viewName);
+    if (section) section.classList.add('active');
+    if (nav) nav.classList.add('active');
+}
+
+function openPhageModal(accession) {
+    const g = GENOMES.find(item => item.accession_version === accession);
+    if (!g) return;
+    document.getElementById('modalPhageName').textContent = g.phage_name;
+    document.getElementById('modalPhageAcc').textContent = g.accession_version + ' • ' + g.taxonomy_family + ' (' + g.morphotype + ')';
+
+    const pubsHtml = g.publications.length
+        ? g.publications.map(p => `
+            <div class="border rounded-3 p-3 mb-2">
+                <div class="fw-semibold small mb-1">${esc(p.title)}</div>
+                <div class="text-muted small mb-2"><em>${esc(p.journal)}</em> (${esc(p.publication_year)})</div>
+                <div class="d-flex gap-2">
+                    <a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(p.pmid)}/" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-3 py-0">PubMed: ${esc(p.pmid)}</a>
+                    ${p.doi ? `<a href="https://doi.org/${encodeURIComponent(p.doi)}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-0">DOI</a>` : ''}
+                </div>
+            </div>`).join('')
+        : '<p class="text-muted small">No linked publications.</p>';
+
+    const featHtml = g.features.map(f => `
+        <tr>
+            <td><span class="badge badge-soft-primary rounded-pill">${esc(f.type)}</span></td>
+            <td><code>${esc(f.gene)}</code></td>
+            <td>${f.start}..${f.end} (${esc(f.strand)})</td>
+            <td class="small text-muted">${esc(f.domain)}</td>
+        </tr>`).join('');
+
+    document.getElementById('modalPhageBody').innerHTML = `
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                    <h6 class="fw-bold small text-uppercase text-muted mb-2">Genomic &amp; Isolation Metrics</h6>
+                    <div class="small mb-1"><strong>Host:</strong> <em>${esc(g.host_species)}</em></div>
+                    <div class="small mb-1"><strong>Length:</strong> ${g.sequence_length_bp.toLocaleString()} bp (${esc(g.completeness)} / ${esc(g.topology)})</div>
+                    <div class="small mb-1"><strong>Taxonomy:</strong> ${esc(g.taxonomy_family)} / <em>${esc(g.taxonomy_genus)}</em></div>
+                    <div class="small mb-1"><strong>Isolation Source:</strong> ${esc(g.isolation_source)} (${esc(g.country)})</div>
+                    <div class="small"><strong>Release Date:</strong> ${esc(g.release_date)}</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 bg-light rounded-3 h-100">
+                    <h6 class="fw-bold small text-uppercase text-muted mb-2">Replication &amp; Biofilm Activity</h6>
+                    <div class="small mb-1"><strong>Burst Size:</strong> ${g.burst_size_pfu ?? 'N/A'} PFU/cell</div>
+                    <div class="small mb-1"><strong>Latent Period:</strong> ${g.latent_period_min ?? 'N/A'} min</div>
+                    <div class="small mb-2"><strong>Depolymerase Activity:</strong> ${g.depolymerase_activity ? '<span class="text-success fw-semibold">Active (+)</span>' : 'None'}</div>
+                    <a href="https://www.ncbi.nlm.nih.gov/nuccore/${encodeURIComponent(g.accession_version)}" target="_blank" class="btn btn-sm btn-primary rounded-pill px-3">
+                        Open NCBI GenBank <i class="bi bi-box-arrow-up-right ms-1"></i>
+                    </a>
+                </div>
+            </div>
+        </div>
+        <h6 class="fw-bold mb-2">Therapeutic Enzymes &amp; Features</h6>
+        <div class="table-responsive mb-4">
+            <table class="table table-sm align-middle mb-0">
+                <thead><tr><th>Feature</th><th>Gene</th><th>Coordinates</th><th>Catalytic Domain</th></tr></thead>
+                <tbody>${featHtml}</tbody>
+            </table>
+        </div>
+        <h6 class="fw-bold mb-2">Linked Peer-Reviewed Literature</h6>
+        ${pubsHtml}
+    `;
+    new bootstrap.Modal(document.getElementById('phageDetailModal')).show();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+    // KPIs
+    document.getElementById('kpiTotalGenomes').textContent = GENOMES.length;
+    document.getElementById('kpiEgyptGenomes').textContent = GENOMES.filter(g => g.country === 'Egypt').length;
+    document.getElementById('kpiTotalPubs').textContent = PUBLICATIONS.length;
+    document.getElementById('litCount').textContent = PUBLICATIONS.length;
+
+    // Charts
+    const genusCounts = {};
+    GENOMES.forEach(g => {
+        genusCounts[g.host_genus] = (genusCounts[g.host_genus] || 0) + 1;
+    });
+    new Chart(document.getElementById('hostChart').getContext('2d'), {
+        type: 'doughnut',
+        data: {
+            labels: Object.keys(genusCounts),
+            datasets: [{
+                data: Object.values(genusCounts),
+                backgroundColor: ['#0d6efd', '#20c997', '#ffc107', '#fd7e14', '#6f42c1'],
+                borderWidth: 2,
+                borderColor: '#ffffff'
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11, style: 'italic' } } }
+            }
+        }
+    });
+
+    const sortedBySize = [...GENOMES].sort((a, b) => b.sequence_length_bp - a.sequence_length_bp);
+    new Chart(document.getElementById('sizeChart').getContext('2d'), {
+        type: 'bar',
+        data: {
+            labels: sortedBySize.map(g => g.phage_name.replace(/^.*?phage\s+/i, '')),
+            datasets: [{
+                label: 'Genome Size (bp)',
+                data: sortedBySize.map(g => g.sequence_length_bp),
+                backgroundColor: 'rgba(13, 110, 253, 0.75)',
+                hoverBackgroundColor: '#0d6efd',
+                borderRadius: 4
+            }]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+                y: {
+                    beginAtZero: true,
+                    ticks: { callback: v => (v / 1000) + ' kb', font: { size: 10 } },
+                    grid: { color: '#f1f3f5' }
+                },
+                x: { ticks: { font: { size: 10 } }, grid: { display: false } }
+            },
+            plugins: { legend: { display: false } }
+        }
+    });
+
+    // Recent Genomes Table
+    const recentSorted = [...GENOMES].sort((a, b) => b.release_date.localeCompare(a.release_date)).slice(0, 5);
+    document.getElementById('recentGenomesBody').innerHTML = recentSorted.map(g => `
+        <tr>
+            <td>
+                <span class="fw-semibold text-dark d-block">${esc(g.phage_name)}</span>
+                <span class="badge badge-soft-secondary rounded-pill">${esc(g.accession_version)}</span>
+            </td>
+            <td><div class="fst-italic text-dark small fw-medium">${esc(g.host_species)}</div></td>
+            <td><div class="small fw-semibold">${g.sequence_length_bp.toLocaleString()} bp</div></td>
+            <td><span class="badge badge-soft-danger rounded-pill px-2">${esc(g.country)}</span></td>
+            <td><span class="small text-muted">${esc(g.release_date)}</span></td>
+            <td class="text-end">
+                <button class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="openPhageModal('${esc(g.accession_version)}')">View</button>
+            </td>
+        </tr>`).join('');
+
+    // Explorer Render & Filter
+    let activeFilter = 'all';
+    function renderExplorer() {
+        const q = document.getElementById('explorerSearchInput').value.toLowerCase().trim();
+        const filtered = GENOMES.filter(g => {
+            if (activeFilter === 'egypt' && g.country.toLowerCase() !== 'egypt') return false;
+            if (activeFilter === 'klebsiella' && !g.host_genus.toLowerCase().includes('klebsiella')) return false;
+            if (activeFilter === 'depolymerase' && !g.depolymerase_activity) return false;
+            if (!q) return true;
+            const hay = `${g.phage_name} ${g.accession_version} ${g.host_genus} ${g.host_species} ${g.taxonomy_family} ${g.isolation_source}`.toLowerCase();
+            return hay.includes(q);
+        });
+        document.getElementById('explorerCount').textContent = filtered.length;
+        document.getElementById('explorerTableBody').innerHTML = filtered.map(g => {
+            const pub = g.publications[0];
+            return `
+            <tr>
+                <td>
+                    <span class="fw-semibold text-dark d-block">${esc(g.phage_name)}</span>
+                    <div class="d-flex align-items-center gap-1 mt-1">
+                        <a href="https://www.ncbi.nlm.nih.gov/nuccore/${encodeURIComponent(g.accession_version)}" target="_blank" class="badge badge-soft-secondary text-decoration-none rounded-pill px-2">
+                            ${esc(g.accession_version)} <i class="bi bi-box-arrow-up-right" style="font-size: 0.65rem;"></i>
+                        </a>
+                        ${g.country === 'Egypt' ? '<span class="badge badge-soft-danger rounded-pill px-2">Egypt</span>' : ''}
+                    </div>
+                </td>
+                <td>
+                    <div class="fst-italic fw-semibold text-dark small">${esc(g.host_species)}</div>
+                    <span class="badge badge-soft-danger rounded-pill mt-1" style="font-size: 0.68rem;">ESKAPE</span>
+                </td>
+                <td>
+                    <span class="badge badge-soft-primary rounded-pill px-2">
+                        <i class="bi bi-shield-shaded me-1"></i>${g.features.length} Lytic Enzymes
+                    </span>
+                    ${g.depolymerase_activity ? '<div class="small text-success fw-medium mt-1"><i class="bi bi-check2-circle me-1"></i>Depolymerase (+)</div>' : ''}
+                </td>
+                <td class="text-end">
+                    <div class="d-inline-flex align-items-center gap-1 flex-wrap justify-content-end">
+                        ${pub ? `<a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(pub.pmid)}/" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" style="font-size: 0.78rem;"><i class="bi bi-journal-text me-1"></i>PubMed: ${esc(pub.pmid)}</a>` : ''}
+                        ${pub && pub.doi ? `<a href="https://doi.org/${encodeURIComponent(pub.doi)}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1" style="font-size: 0.75rem;">DOI</a>` : ''}
+                        <button class="btn btn-sm btn-primary rounded-pill px-2 py-1" style="font-size: 0.75rem;" onclick="openPhageModal('${esc(g.accession_version)}')">Details</button>
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+
+    document.getElementById('explorerSearchInput').addEventListener('input', renderExplorer);
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+        chip.addEventListener('click', () => {
+            document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            activeFilter = chip.getAttribute('data-filter');
+            renderExplorer();
+        });
+    });
+    renderExplorer();
+
+    // Genomes Table Render & Filter
+    function renderGenomes() {
+        const q = document.getElementById('genomeSearchInput').value.toLowerCase().trim();
+        const filtered = GENOMES.filter(g => {
+            if (!q) return true;
+            const hay = `${g.accession_version} ${g.phage_name} ${g.host_genus} ${g.host_species} ${g.isolation_source} ${g.country}`.toLowerCase();
+            return hay.includes(q);
+        });
+        document.getElementById('genomesTableBody').innerHTML = filtered.map(g => `
+            <tr>
+                <td>
+                    <span class="fw-semibold text-dark d-block">${esc(g.phage_name)}</span>
+                    <div class="d-flex align-items-center gap-1 mt-1">
+                        <a href="https://www.ncbi.nlm.nih.gov/nuccore/${encodeURIComponent(g.accession_version)}" target="_blank" class="badge badge-soft-primary text-decoration-none rounded-pill px-2">
+                            ${esc(g.accession_version)} <i class="bi bi-box-arrow-up-right" style="font-size: 0.65rem;"></i>
+                        </a>
+                        <span class="badge badge-soft-secondary rounded-pill">${esc(g.database_source)}</span>
+                    </div>
+                </td>
+                <td>
+                    <div class="fst-italic fw-medium text-dark">${esc(g.host_species)}</div>
+                    <span class="small text-muted">${esc(g.host_genus)}</span>
+                </td>
+                <td>
+                    <div class="fw-semibold text-dark">${g.sequence_length_bp.toLocaleString()} bp</div>
+                    <span class="badge badge-soft-secondary rounded-pill" style="font-size: 0.72rem;">${esc(g.completeness)} - ${esc(g.topology)}</span>
+                </td>
+                <td>
+                    <div class="small fw-medium text-dark">${esc(g.isolation_source)}</div>
+                    <span class="badge badge-soft-danger rounded-pill px-2 mt-1">${esc(g.country)}</span>
+                </td>
+                <td><span class="small text-muted">${esc(g.release_date)}</span></td>
+                <td class="text-end">
+                    <button class="btn btn-sm btn-outline-primary rounded-pill px-3" onclick="openPhageModal('${esc(g.accession_version)}')">Details &rarr;</button>
+                </td>
+            </tr>`).join('');
+    }
+    document.getElementById('genomeSearchInput').addEventListener('input', renderGenomes);
+    renderGenomes();
+
+    // Literature Table Render & Filter
+    function renderLiterature() {
+        const q = document.getElementById('litSearchInput').value.toLowerCase().trim();
+        const sortedPubs = [...PUBLICATIONS].sort((a, b) => Number(b.publication_year) - Number(a.publication_year));
+        const filtered = sortedPubs.filter(p => {
+            if (!q) return true;
+            const hay = `${p.title} ${p.pmid} ${p.journal} ${p.publication_year} ${p.primary_application} ${p.doi}`.toLowerCase();
+            return hay.includes(q);
+        });
+        document.getElementById('litTableBody').innerHTML = filtered.map(p => {
+            const lg = p.linked_genomes[0];
+            return `
+            <tr>
+                <td>
+                    <span class="fw-bold text-dark d-block">PMID: ${esc(p.pmid)}</span>
+                    <span class="badge badge-soft-secondary rounded-pill" style="font-size: 0.72rem;">${esc(p.publication_year)}</span>
+                </td>
+                <td>
+                    <div class="fw-semibold text-dark mb-1" style="font-size: 0.95rem; line-height: 1.35;">${esc(p.title)}</div>
+                    <div class="small text-muted fst-italic mb-1">${esc(p.journal)}</div>
+                    <div class="d-flex gap-1 mt-1">
+                        <span class="badge badge-soft-primary rounded-pill" style="font-size: 0.7rem;">${esc(p.primary_application || 'Human Health')}</span>
+                        <span class="badge badge-soft-secondary rounded-pill" style="font-size: 0.7rem;">${esc(p.field_applications || 'Basic Research')}</span>
+                    </div>
+                </td>
+                <td class="text-center">
+                    ${lg ? `<button class="btn btn-sm badge-soft-primary rounded-pill px-3 py-1 border-0" onclick="openPhageModal('${esc(lg.accession_version)}')"><i class="bi bi-virus me-1"></i>${esc(lg.accession_version)}</button>` : '<span class="text-muted small">None linked</span>'}
+                </td>
+                <td class="text-end">
+                    <div class="btn-group">
+                        <a href="https://pubmed.ncbi.nlm.nih.gov/${encodeURIComponent(p.pmid)}/" target="_blank" class="btn btn-sm btn-outline-primary rounded-pill px-2 py-1" style="font-size: 0.75rem;">
+                            PubMed <i class="bi bi-box-arrow-up-right"></i>
+                        </a>
+                        ${p.doi ? `<a href="https://doi.org/${encodeURIComponent(p.doi)}" target="_blank" class="btn btn-sm btn-outline-secondary rounded-pill px-2 py-1 ms-1" style="font-size: 0.75rem;">DOI</a>` : ''}
+                    </div>
+                </td>
+            </tr>`;
+        }).join('');
+    }
+    document.getElementById('litSearchInput').addEventListener('input', renderLiterature);
+    renderLiterature();
+});
+</script>
+</body>
+</html>
