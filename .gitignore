@@ -1,0 +1,9 @@
+﻿*.csv
+*.sql
+config/db.php
+.env
+test.php
+verify.html
+*.bak*
+.DS_Store
+Thumbs.db
